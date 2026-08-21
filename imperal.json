@@ -2811,7 +2811,7 @@
       "slot": "left",
       "title": "Automation Anywhere",
       "tree": {},
-      "icon": "🤖",
+      "icon": "\ud83e\udd16",
       "refresh": "manual",
       "center_overlay": false,
       "default_width": 320,
@@ -2832,7 +2832,7 @@
       "slot": "center",
       "title": "Automation Anywhere",
       "tree": {},
-      "icon": "🤖",
+      "icon": "\ud83e\udd16",
       "refresh": "manual",
       "center_overlay": true
     },
@@ -2845,5 +2845,35 @@
       "refresh": "manual",
       "center_overlay": false
     }
-  ]
+  ],
+  "pricing": {
+    "model": "per_action",
+    "currency": "tokens",
+    "monthly_price": 0,
+    "free_tools": [
+      "connect_automation_anywhere",
+      "list_connections",
+      "disconnect_automation_anywhere"
+    ],
+    "tool_prices": {
+      "connect_automation_anywhere": 0,
+      "list_connections": 0,
+      "disconnect_automation_anywhere": 0,
+      "list_bots": 8,
+      "get_bot": 8,
+      "list_devices": 8,
+      "list_activities": 8,
+      "get_activity": 8,
+      "deploy_bot": 20,
+      "stop_activity": 16,
+      "list_work_queues": 8,
+      "list_queue_items": 8,
+      "create_queue_item": 16,
+      "update_queue_item_status": 16,
+      "list_credentials": 8,
+      "bulk_stop_activities": 60,
+      "audit_device_pool": 40
+    },
+    "notes": "Fixed platform scale {0,8,16,20,40,60} per canonical PRICING_POLICY.md. Not a Google-backed app, no x1.8 markup."
+  }
 }

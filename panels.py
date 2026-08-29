@@ -167,6 +167,9 @@ async def aa_connect_panel(ctx, **kwargs) -> object:
         ui.Divider(),
         _bots_section(bots),
         ui.Divider(),
+        ui.Button("View device & activity dashboard", variant="primary", size="sm", full_width=True,
+                  icon="LayoutDashboard", on_click=ui.Call("__panel__aa_center")),
+        ui.Divider(),
         _settings_button(),
     ])
 
@@ -201,9 +204,45 @@ async def aa_connect_help(ctx, **kwargs) -> ui.UINode:
 
 @ext.panel("aa_center", slot="center", title="Automation Anywhere", icon="🤖", center_overlay=True)
 async def aa_center_panel(ctx, **kwargs) -> ui.UINode:
-    return ui.Stack(direction="v", gap=2, align="center", children=[
-        ui.Text(
-            "Nothing to show here -- this app is managed entirely from the sidebar.",
-            variant="body",
-        ),
-    ])
+    """Post-connect main screen: a device pool audit plus recent bot
+    activities -- gives a real operational picture instead of the
+    previous empty placeholder."""
+    connections = await h._load_connections(ctx)
+    if not connections:
+        return ui.Empty(message="Connect a Control Room tenant from the sidebar to see it here.", icon="🤖")
+
+    from schemas import AuditDevicePoolParams, ListActivitiesParams
+    conn_id = connections[0].get("id", "")
+    body: list[ui.UINode] = [ui.Text("Device pool audit", variant="subtitle")]
+    audit_result = await h.audit_device_pool(ctx, AuditDevicePoolParams(connection_id=conn_id))
+    if audit_result.success and audit_result.data:
+        r = audit_result.data
+        body.append(ui.Stats(children=[
+            ui.Stat(label="Devices", value=str(r.total_devices)),
+            ui.Stat(label="Offline", value=str(r.offline_count)),
+            ui.Stat(label="Busy", value=str(r.busy_count)),
+        ]))
+        for row in r.rows[:15]:
+            color = "red" if row.is_offline else ("yellow" if row.is_busy else "green")
+            body.append(ui.Stack(direction="h", gap=2, align="center", children=[
+                ui.Badge(label=row.status or "UNKNOWN", color=color),
+                ui.Text(row.title, variant="body"),
+            ]))
+    else:
+        body.append(ui.Text("Could not load the device pool audit.", variant="caption"))
+
+    body.append(ui.Divider())
+    body.append(ui.Text("Recent bot activities", variant="subtitle"))
+    activities_result = await h.list_activities(ctx, ListActivitiesParams(connection_id=conn_id))
+    if activities_result.success and activities_result.data and activities_result.data.items:
+        for a in activities_result.data.items[:15]:
+            color = {"FAILED": "red", "RUNNING": "yellow", "COMPLETED": "green"}.get(a.status or "", "gray")
+            body.append(ui.Stack(direction="h", gap=2, align="center", children=[
+                ui.Badge(label=a.status or "—", color=color),
+                ui.Text(a.bot_name or a.title, variant="body"),
+                ui.Text(a.device_name or "", variant="caption"),
+            ]))
+    else:
+        body.append(ui.Text("No recent activity.", variant="caption"))
+
+    return ui.Stack(direction="v", gap=3, align="stretch", children=body)

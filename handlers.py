@@ -72,16 +72,61 @@ async def _resolve_connection(ctx, connection_id: str) -> dict | None:
     return next((c for c in connections if c.get("id") == connection_id), None)
 
 
+_TOKEN_CACHE = "automation_anywhere_token_cache"
+_TOKEN_CACHE_TTL_SECONDS = 1500  # 25 min: Control Room's /v1/authentication response does not
+# return an expiry, so there is no provider-stated TTL to trust. This conservative fixed window
+# avoids re-authenticating on every single tool call (AUTH_AND_CREDENTIALS_STANDARD.md Part B3)
+# while staying safely under Control Room's typical default token lifetime.
+
+
+async def _cached_token(ctx, conn_id: str) -> str:
+    import time as _time
+    if not conn_id:
+        return ""
+    page = await ctx.store.query(_TOKEN_CACHE, where={"connection_id": conn_id}, limit=1)
+    if not page.data:
+        return ""
+    doc = page.data[0].data
+    if int(doc.get("expires_at", 0)) <= int(_time.time()):
+        return ""
+    return doc.get("token", "")
+
+
+async def _store_token(ctx, conn_id: str, token: str) -> None:
+    import time as _time
+    if not conn_id:
+        return
+    page = await ctx.store.query(_TOKEN_CACHE, where={"connection_id": conn_id}, limit=1)
+    doc = {
+        "connection_id": conn_id,
+        "token": token,
+        "expires_at": int(_time.time()) + _TOKEN_CACHE_TTL_SECONDS,
+    }
+    if page.data:
+        await ctx.store.update(_TOKEN_CACHE, page.data[0].id, doc)
+    else:
+        await ctx.store.create(_TOKEN_CACHE, doc)
+
+
 async def _get_token_and_conn(ctx, connection_id: str):
+    """Reuse a cached auth token when still fresh (see
+    AUTH_AND_CREDENTIALS_STANDARD.md Part B3) instead of re-authenticating
+    against Control Room on every single tool call."""
     conn = await _resolve_connection(ctx, connection_id)
     if not conn:
         return ActionResult.error(
             "No Automation Anywhere Control Room connected yet. Use connect_automation_anywhere first.",
             code="AA_NOT_CONNECTED",
         )
+    conn_id = conn.get("id", "")
+    cached = await _cached_token(ctx, conn_id) if conn_id else ""
+    if cached:
+        return conn, cached
     tok = await ac.get_auth_token(ctx, conn["control_room_url"], conn["username"], conn["api_key"])
     if not tok.get("ok"):
         return ActionResult.error(tok.get("error", "Could not authenticate with Control Room."), code=tok.get("error_code", "AA_AUTH_FAILED"))
+    if conn_id:
+        await _store_token(ctx, conn_id, tok["token"])
     return conn, tok["token"]
 
 

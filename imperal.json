@@ -2794,6 +2794,14 @@
       "max_bytes": 65536,
       "scope": "user",
       "rotation_hint_days": 180
+    },
+    {
+      "name": "aa_connections",
+      "description": "JSON array of connected Aa accounts/credentials (or pending OAuth state). Managed by the app's connect/disconnect tools.",
+      "required": false,
+      "write_mode": "both",
+      "max_bytes": 16384,
+      "scope": "user"
     }
   ],
   "panels": [

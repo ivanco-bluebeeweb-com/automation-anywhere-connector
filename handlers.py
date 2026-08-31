@@ -182,7 +182,7 @@ async def connect_automation_anywhere(ctx, params: ConnectAutomationAnywherePara
         }
         connections.append(record)
     await _save_connections(ctx, connections)
-    return ActionResult.ok(_to_provider_connection(record), message=f"Connected to Control Room at {control_room_url}.")
+    return ActionResult.success(_to_provider_connection(record), message=f"Connected to Control Room at {control_room_url}.", summary="Automation anywhere connected.")
 
 
 @chat.function(
@@ -197,7 +197,7 @@ async def list_connections(ctx, params: NoParams) -> ActionResult:
     """List connected Control Room tenants."""
     connections = await _load_connections(ctx)
     items = [_to_provider_connection(c) for c in connections]
-    return ActionResult.ok(ProviderConnectionList(title="Connected Control Rooms", items=items))
+    return ActionResult.success(ProviderConnectionList(title="Connected Control Rooms", items=items), summary="Connections listed.")
 
 
 @chat.function(
@@ -217,7 +217,7 @@ async def disconnect_automation_anywhere(ctx, params: DisconnectAutomationAnywhe
     if len(remaining) == len(connections):
         return ActionResult.error("Connection not found.", code="AA_CONNECTION_NOT_FOUND")
     await _save_connections(ctx, remaining)
-    return ActionResult.ok(DeleteResult(id=params.connection_id, title="Disconnected", ok=True), message="Disconnected from Control Room.")
+    return ActionResult.success(DeleteResult(id=params.connection_id, title="Disconnected", ok=True), message="Disconnected from Control Room.", summary="Automation anywhere disconnected.")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -249,7 +249,7 @@ async def list_bots(ctx, params: ListBotsParams) -> ActionResult:
             description=b.get("description", "") or "", type=b.get("type", "") or "")
         for b in raw
     ]
-    return ActionResult.ok(BotList(title="Bots", items=items))
+    return ActionResult.success(BotList(title="Bots", items=items), summary="Bots listed.")
 
 
 @chat.function(
@@ -270,10 +270,10 @@ async def get_bot(ctx, params: GetBotParams) -> ActionResult:
         b = await ac.get_bot(ctx, token, conn["control_room_url"], params.bot_id)
     except ac.ClientFail as e:
         return ActionResult.error(e.payload.get("error", "Failed to read bot."), code=e.payload.get("error_code", "AA_ERROR"))
-    return ActionResult.ok(Bot(
+    return ActionResult.success(Bot(
         id=str(b.get("id", "")), title=b.get("name", ""), path=b.get("path", "") or "",
         description=b.get("description", "") or "", type=b.get("type", "") or "",
-    ))
+    ), summary="Bot retrieved.")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -306,7 +306,7 @@ async def list_devices(ctx, params: ListDevicesParams) -> ActionResult:
                user_name=d.get("botAgentVersion", "") or "")
         for d in raw
     ]
-    return ActionResult.ok(DeviceList(title="Devices", items=items))
+    return ActionResult.success(DeviceList(title="Devices", items=items), summary="Devices listed.")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -342,7 +342,7 @@ async def list_activities(ctx, params: ListActivitiesParams) -> ActionResult:
         )
         for a in raw
     ]
-    return ActionResult.ok(ActivityList(title="Activities", items=items))
+    return ActionResult.success(ActivityList(title="Activities", items=items), summary="Activities listed.")
 
 
 @chat.function(
@@ -364,13 +364,13 @@ async def get_activity(ctx, params: GetActivityParams) -> ActionResult:
         a = await ac.get_activity(ctx, token, conn["control_room_url"], params.activity_id)
     except ac.ClientFail as e:
         return ActionResult.error(e.payload.get("error", "Failed to read activity."), code=e.payload.get("error_code", "AA_ERROR"))
-    return ActionResult.ok(Activity(
+    return ActionResult.success(Activity(
         id=str(a.get("id", "")), title=a.get("name", "") or str(a.get("id", "")),
         status=a.get("status", ""), bot_name=a.get("botName", "") or "",
         device_name=a.get("deviceName", "") or "", user_name=a.get("userName", "") or "",
         start_datetime=a.get("startDateTime", "") or "", end_datetime=a.get("endDateTime", "") or "",
         message=a.get("message", "") or "",
-    ))
+    ), summary="Activity retrieved.")
 
 
 @chat.function(
@@ -398,9 +398,9 @@ async def deploy_bot(ctx, params: DeployBotParams) -> ActionResult:
     except ac.ClientFail as e:
         return ActionResult.error(e.payload.get("error", "Failed to deploy bot."), code=e.payload.get("error_code", "AA_ERROR"))
     deployment_id = str(result.get("deploymentId", ""))
-    return ActionResult.ok(
+    return ActionResult.success(
         ActivityActionResult(id=deployment_id, title="Bot deployed", ok=True, detail="deployed"),
-        message=f"Deployed bot {params.bot_id} (deployment {deployment_id}).",
+        message=f"Deployed bot {params.bot_id} (deployment {deployment_id}).", summary="Deploy bot done."
     )
 
 
@@ -423,9 +423,9 @@ async def stop_activity(ctx, params: StopActivityParams) -> ActionResult:
         await ac.stop_activity(ctx, token, conn["control_room_url"], params.activity_id, action=params.action)
     except ac.ClientFail as e:
         return ActionResult.error(e.payload.get("error", "Failed to stop activity."), code=e.payload.get("error_code", "AA_ERROR"))
-    return ActionResult.ok(
+    return ActionResult.success(
         ActivityActionResult(id=params.activity_id, title=f"Activity {params.action} requested", ok=True, detail=params.action),
-        message=f"Requested {params.action} for activity {params.activity_id}.",
+        message=f"Requested {params.action} for activity {params.activity_id}.", summary="Activity stop requested."
     )
 
 
@@ -457,7 +457,7 @@ async def list_work_queues(ctx, params: ListWorkQueuesParams) -> ActionResult:
         WorkQueue(id=str(q.get("id", "")), title=q.get("name", ""), description=q.get("description", "") or "")
         for q in raw
     ]
-    return ActionResult.ok(WorkQueueList(title="Work queues", items=items))
+    return ActionResult.success(WorkQueueList(title="Work queues", items=items), summary="Work queues listed.")
 
 
 @chat.function(
@@ -485,7 +485,7 @@ async def list_queue_items(ctx, params: ListQueueItemsParams) -> ActionResult:
                   retry_count=i.get("retryCount", 0) or 0)
         for i in raw
     ]
-    return ActionResult.ok(QueueItemList(title=f"Queue items -- {params.queue_id}", items=items))
+    return ActionResult.success(QueueItemList(title=f"Queue items -- {params.queue_id}", items=items), summary="Queue items listed.")
 
 
 @chat.function(
@@ -509,9 +509,9 @@ async def create_queue_item(ctx, params: CreateQueueItemParams) -> ActionResult:
     except ac.ClientFail as e:
         return ActionResult.error(e.payload.get("error", "Failed to create queue item."), code=e.payload.get("error_code", "AA_ERROR"))
     item_id = str(result.get("id", ""))
-    return ActionResult.ok(
+    return ActionResult.success(
         QueueItem(id=item_id, title=item_id, queue_id=params.queue_id, status=result.get("status", "QUEUED"), priority=params.priority, retry_count=0),
-        message=f"Added item to work queue {params.queue_id}.",
+        message=f"Added item to work queue {params.queue_id}.", summary="Queue item created."
     )
 
 
@@ -534,7 +534,7 @@ async def update_queue_item_status(ctx, params: UpdateQueueItemStatusParams) -> 
         await ac.update_queue_item_status(ctx, token, conn["control_room_url"], params.item_id, status=params.status)
     except ac.ClientFail as e:
         return ActionResult.error(e.payload.get("error", "Failed to update queue item."), code=e.payload.get("error_code", "AA_ERROR"))
-    return ActionResult.ok(DeleteResult(id=params.item_id, title=f"Set to {params.status}", ok=True), message=f"Queue item {params.item_id} set to {params.status}.")
+    return ActionResult.success(DeleteResult(id=params.item_id, title=f"Set to {params.status}", ok=True), message=f"Queue item {params.item_id} set to {params.status}.", summary="Queue item status updated.")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -565,7 +565,7 @@ async def list_credentials(ctx, params: ListCredentialsParams) -> ActionResult:
         Credential(id=str(c.get("id", "")), title=c.get("name", ""), owner=c.get("owner", "") or "", description=c.get("description", "") or "")
         for c in raw
     ]
-    return ActionResult.ok(CredentialList(title="Credential Vault entries", items=items))
+    return ActionResult.success(CredentialList(title="Credential Vault entries", items=items), summary="Credentials listed.")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -597,7 +597,7 @@ async def bulk_stop_activities(ctx, params: BulkActivityIdsParams) -> ActionResu
         except ac.ClientFail as e:
             results.append(BulkActivityResultItem(id=activity_id, title=activity_id, ok=False, detail=e.payload.get("error", "failed")))
     ok_count = sum(1 for r in results if r.ok)
-    return ActionResult.ok(BulkActivityResult(title="Bulk stop activities", items=results), message=f"Stopped {ok_count}/{len(results)} activities.")
+    return ActionResult.success(BulkActivityResult(title="Bulk stop activities", items=results), message=f"Stopped {ok_count}/{len(results)} activities.", summary="Bulk stop activities done.")
 
 
 @chat.function(
@@ -636,7 +636,7 @@ async def audit_device_pool(ctx, params: AuditDevicePoolParams) -> ActionResult:
             id=str(d.get("id", "")), title=d.get("hostName", "") or d.get("nickname", ""),
             status=status, is_offline=is_offline, is_busy=is_busy,
         ))
-    return ActionResult.ok(
+    return ActionResult.success(
         DevicePoolAuditReport(title="Device pool audit", rows=rows, total_devices=len(rows), offline_count=offline_count, busy_count=busy_count),
-        message=f"Audited {len(rows)} devices -- {offline_count} offline, {busy_count} busy.",
+        message=f"Audited {len(rows)} devices -- {offline_count} offline, {busy_count} busy.", summary="Device pool audit ready."
     )

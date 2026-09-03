@@ -43,8 +43,7 @@ def _settings_button() -> ui.UINode:
     """The one required secondary entry point into the settings screen --
     always the last element at the bottom of the sidebar."""
     return ui.Button(
-        "App settings", variant="secondary", size="sm", full_width=True,
-        icon="settings", on_click=ui.Call("__panel__aa_settings"),
+        "App settings", variant="secondary", size="sm", icon="settings", on_click=ui.Call("__panel__aa_settings"),
     )
 
 
@@ -98,6 +97,9 @@ def _connect_section() -> ui.UINode:
         ui.Button("How do I set this up?", variant="ghost", size="sm",
                   icon="HelpCircle",
                   on_click=ui.Call("__panel__aa_connect_help")),
+        ui.Button("Sign in with Automation Anywhere (SSO)", variant="primary", size="sm", icon="login"),
+        ui.Divider(),
+        ui.Text("Or connect via Control Room Credentials", variant="caption"),
         ui.Form(
             action="connect_automation_anywhere",
             submit_label="Verify and connect",
@@ -167,8 +169,7 @@ async def aa_connect_panel(ctx, **kwargs) -> object:
         ui.Divider(),
         _bots_section(bots),
         ui.Divider(),
-        ui.Button("View device & activity dashboard", variant="primary", size="sm", full_width=True,
-                  icon="LayoutDashboard", on_click=ui.Call("__panel__aa_center")),
+        ui.Button("View device & activity dashboard", variant="primary", size="sm", icon="LayoutDashboard", on_click=ui.Call("__panel__aa_center")),
         ui.Divider(),
         _settings_button(),
     ])

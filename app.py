@@ -103,3 +103,13 @@ async def health_check(ctx) -> dict:
         "healthy": True,
         "connections": count,
     }
+
+# Declared secrets (SDK 6.21.0 manifest parity)
+ext.secret(
+    name='aa_connections',
+    description="JSON array of connected Aa accounts/credentials (or pending OAuth state). Managed by the app's connect/disconnect tools.",
+    required=False,
+    write_mode='both',
+    max_bytes=16384,
+    scope='user',
+)
